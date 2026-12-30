@@ -1,0 +1,28 @@
+name: Build iPhone app
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Compile
+        run: |
+          xcodebuild -project RideGlance.xcodeproj -scheme RideGlance \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/RideGlance.app Payload/
+          zip -qry RideGlance.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RideGlance
+          path: RideGlance.ipa
+          if-no-files-found: error
